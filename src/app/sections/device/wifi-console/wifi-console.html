@@ -158,6 +158,33 @@
   <!-- ============ 网络 ============ -->
   <div *ngIf="segment === 'network'">
 
+    <!-- 上网控制（防流量偷跑） -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>上网控制</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item lines="none">
+          <ion-icon name="lock-closed-outline" slot="start" color="warning"></ion-icon>
+          <ion-label>
+            <h2>仅管理模式</h2>
+            <p>客户端只能访问管理后台，无法上网（云控保留）</p>
+          </ion-label>
+          <ion-toggle slot="end" [checked]="manageOn" (ionChange)="toggleManage($event)"></ion-toggle>
+        </ion-item>
+
+        <div class="row-btns">
+          <ion-button size="small" fill="outline" color="danger" (click)="cutData()">
+            <ion-icon name="power-outline" slot="start"></ion-icon>彻底断网（关4G）
+          </ion-button>
+        </div>
+        <p class="hint">
+          开启「仅管理模式」后，连上 WiFi 的设备只能打开 http://192.168.100.1 后台，任何上网流量都会被阻断，不会偷跑。
+          「彻底断网」会额外关闭 4G 数据，此时远程云控失效。
+        </p>
+      </ion-card-content>
+    </ion-card>
+
     <ion-card>
       <ion-card-header>
         <ion-card-title>WiFi 名称与密码</ion-card-title>

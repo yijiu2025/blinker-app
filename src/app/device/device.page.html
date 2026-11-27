@@ -66,6 +66,29 @@
   [ngClass]="{'offline': !device.data.enable,'blur':showGuide,'exitBlur':willCloseGuide&&showGuide}" fullscreen=true
   scrollY=false>
   <ng-template #deviceView></ng-template>
+
+  <!-- 常驻入口：随身WiFi 控制台（不依赖设备界面配置，任何时候都能进） -->
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button color="primary" (click)="openWifiConsole()">
+      <ion-icon name="wifi"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>
+
+<!-- 设备数据未就绪时的兜底页（避免一片空白） -->
+<ion-content *ngIf="!loaded">
+  <div class="loading-fallback">
+    <ion-spinner name="crescent"></ion-spinner>
+    <h3>正在加载设备…</h3>
+    <p>如果长时间无响应，可直接进入控制台</p>
+    <ion-button expand="block" (click)="openWifiConsole()">
+      <ion-icon name="wifi-outline" slot="start"></ion-icon>
+      进入随身WiFi 控制台
+    </ion-button>
+    <ion-button expand="block" fill="clear" size="small" (click)="retryLoad()">
+      重新加载
+    </ion-button>
+  </div>
 </ion-content>
 <layouter2-guide *ngIf="showGuide" class="animate__animated animate__fadeIn"
   [ngClass]="{'animate__fadeOut': willCloseGuide}" (closeGuide)="closeGuide()"></layouter2-guide>

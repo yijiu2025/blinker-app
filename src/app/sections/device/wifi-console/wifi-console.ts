@@ -276,6 +276,41 @@ export class WifiConsolePage implements OnInit, OnDestroy {
     this.send({ cmd: 'relay_off' }, '正在恢复 4G 模式…');
   }
 
+  /** 仅管理模式是否开启 */
+  get manageOn(): boolean {
+    const v = this.data['manage'];
+    if (v == null) return false;
+    if (typeof v === 'object') return v.swi === 'on';
+    return v === 'on';
+  }
+
+  /** 开关「仅管理模式」：客户端只能访问后台，无法上网 */
+  toggleManage(ev: any) {
+    const on = ev.detail.checked;
+    this.send({ cmd: 'manage_mode', on: on ? 1 : 0 },
+      on ? '已开启仅管理模式（客户端只能进后台）' : '已恢复上网');
+    setTimeout(() => this.pull(), 1500);
+    setTimeout(() => this.pull(), 4000);
+  }
+
+  /** 彻底断网：同时关闭 4G（云控也会断） */
+  async cutData() {
+    const a = await this.alert.create({
+      header: '彻底断网',
+      message: '将同时关闭 4G 数据和客户端转发。之后远程云控失效，只能通过 WiFi 访问管理后台。确定吗？',
+      buttons: [
+        { text: '取消', role: 'cancel' },
+        {
+          text: '确定断网', handler: () => {
+            this.send({ cmd: 'manage_mode', on: 1, cut: 1 }, '已彻底断网');
+            setTimeout(() => this.pull(), 2000);
+          }
+        }
+      ]
+    });
+    await a.present();
+  }
+
   /** 手动刷新 */
   manualRefresh() {
     this.pull();

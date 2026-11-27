@@ -21,6 +21,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // capacitor-esptouch 需要（Espressif 库在 JitPack）
+        maven { url 'https://jitpack.io' }
     }
 }
 

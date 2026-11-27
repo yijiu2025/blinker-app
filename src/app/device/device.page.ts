@@ -90,10 +90,25 @@ export class DevicePage implements OnInit {
     private cd: ChangeDetectorRef,
   ) { }
 
-  /** 打开随身WiFi 专用控制台 */
+  /** 打开随身WiFi 专用控制台（用 deviceName 或路由 id 兜底） */
   openWifiConsole() {
-    if (!this.device) return;
-    this.router.navigate(['/device-manager', this.device.deviceName, 'wifi']);
+    const id = (this.device && this.device.deviceName) ? this.device.deviceName : this.id;
+    if (!id) return;
+    this.router.navigate(['/device-manager', id, 'wifi']);
+  }
+
+  /** 重新尝试加载设备（兜底页用） */
+  retryLoad() {
+    try {
+      this.device = this.dataService.device.dict[this.id];
+      if (this.device) {
+        this.loaded = true;
+        this.loadDevice();
+        this.initConnect();
+      }
+    } catch (e) {
+      console.log('retryLoad failed', e);
+    }
   }
 
   ngOnInit() {
