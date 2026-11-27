@@ -15,6 +15,7 @@ import { Layouter2Service } from './layouter2/layouter2.service';
 import { ConfigEditorComponent } from './layouter2/config-editor/config-editor.component';
 import { Layouter2Data } from './layouter2/layouter.interface';
 import { LayouterVersion } from './layouter2/layouter.config';
+import { WifiConsolePage } from '../sections/device/wifi-console/wifi-console';
 
 @Component({
   selector: 'app-device',
@@ -204,6 +205,22 @@ export class DevicePage implements OnInit {
           this.deviceComponentRef = this.deviceViewContainer.createComponent(Layouter2Component);
           this.deviceComponentRef.instance.device = this.device;
           this.layouter2Service.init(this.device)
+        } else {
+          // 非标准组件（含随身WiFi）→ 直接渲染专用控制台，避免空白页
+          try {
+            const ref = this.deviceViewContainer.createComponent(WifiConsolePage);
+            ref.instance.deviceInput = this.device;
+            ref.instance.idInput = this.id;
+            ref.instance.embedded = true;
+            this.deviceComponentRef = ref;
+            this.deviceComponent = 'WifiConsole';
+            console.log('rendered WifiConsole embedded');
+          } catch (e) {
+            console.log('WifiConsole render failed, fallback Layouter2', e);
+            this.deviceComponentRef = this.deviceViewContainer.createComponent(Layouter2Component);
+            this.deviceComponentRef.instance.device = this.device;
+            this.layouter2Service.init(this.device);
+          }
         }
         // Customizer数据加载
         // else if (this.deviceComponent.indexOf('Customizer?') > -1) {

@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header *ngIf="!embedded">
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/view/home"></ion-back-button>
@@ -31,6 +31,17 @@
     </ion-segment>
   </ion-toolbar>
 </ion-header>
+
+<!-- 嵌入模式：顶部放一个精简 Tab 条 -->
+<div class="embedded-tabs" *ngIf="embedded">
+  <ion-segment [(ngModel)]="segment" mode="md">
+    <ion-segment-button value="overview"><ion-label>概览</ion-label></ion-segment-button>
+    <ion-segment-button value="network"><ion-label>网络</ion-label></ion-segment-button>
+    <ion-segment-button value="clients"><ion-label>终端</ion-label></ion-segment-button>
+    <ion-segment-button value="vpn"><ion-label>VPN</ion-label></ion-segment-button>
+    <ion-segment-button value="access"><ion-label>管理</ion-label></ion-segment-button>
+  </ion-segment>
+</div>
 
 <ion-content class="console-bg">
 

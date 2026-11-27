@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -19,6 +19,12 @@ import { BlinkerDevice } from 'src/app/core/model/device.model';
   imports: [CommonModule, FormsModule, IonicModule]
 })
 export class WifiConsolePage implements OnInit, OnDestroy {
+
+  /** 作为子组件嵌入设备页时由父组件传入 */
+  @Input() deviceInput: BlinkerDevice;
+  @Input() idInput: string;
+  /** 嵌入模式：隐藏自带 header，只渲染内容 */
+  @Input() embedded = false;
 
   device: BlinkerDevice;
   id: string;
@@ -67,8 +73,15 @@ export class WifiConsolePage implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit() {
-    this.id = this.route.snapshot.paramMap.get('id');
-    this.device = this.dataService.device.dict[this.id];
+    // 延迟初始化：嵌入模式下父组件 createComponent 后才设置 @Input
+    setTimeout(() => this.initConsole(), 40);
+  }
+
+  initConsole() {
+    this.id = this.idInput || this.route.snapshot.paramMap.get('id');
+    this.device = this.deviceInput
+      || (this.dataService.device && this.dataService.device.dict
+          ? this.dataService.device.dict[this.id] : null);
     if (!this.device) {
       this.toast.create({ message: '设备不存在', duration: 2000 }).then(t => t.present());
       return;
