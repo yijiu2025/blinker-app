@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkapp=self.webpackChunkapp||[]).push([[2243],{2243:(r,t,e)=>{e.r(t),e.d(t,{EsptouchWeb:()=>_});var n=e(467),o=e(5083);class _ extends o.E_{start(s){var p=this;return(0,n.A)(function*(){throw p.unimplemented("Not implemented on web.")})()}stop(){var s=this;return(0,n.A)(function*(){throw s.unimplemented("Not implemented on web.")})()}}}}]);

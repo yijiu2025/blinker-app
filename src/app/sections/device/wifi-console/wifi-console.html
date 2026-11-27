@@ -317,30 +317,67 @@
 
   </div>
 
-  <!-- ============ VPN（预留） ============ -->
+  <!-- ============ VPN ============ -->
   <div *ngIf="segment === 'vpn'">
+
+    <ion-card>
+      <ion-item lines="none">
+        <ion-icon name="lock-closed" slot="start" color="success"></ion-icon>
+        <ion-label>
+          <h2>VPN 连接</h2>
+          <p>{{ vpnStatusText }}</p>
+        </ion-label>
+        <ion-toggle slot="end" [checked]="vpnOn" (ionChange)="toggleVpn($event)"></ion-toggle>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-label>隧道 IP</ion-label>
+        <ion-note slot="end">{{ vpnStatus?.tunIp || '--' }}</ion-note>
+      </ion-item>
+    </ion-card>
+
     <ion-card>
       <ion-card-header>
-        <ion-card-title>VPN 通道</ion-card-title>
+        <ion-card-title>VPN 配置</ion-card-title>
       </ion-card-header>
       <ion-card-content>
-        <div class="placeholder">
-          <ion-icon name="shield-checkmark-outline" size="large"></ion-icon>
-          <h3>VPN 管理（待接入）</h3>
-          <p>后续将支持：</p>
-          <ul>
-            <li>WireGuard / OpenVPN 配置导入</li>
-            <li>全网流量走 VPN，或按设备/按域名分流</li>
-            <li>VPN 连接状态与延迟监控</li>
-            <li>断线自动切回直连</li>
-          </ul>
-          <p class="hint">设备端已完成 iptables 策略路由方案设计，待接入 VPN 服务端配置。</p>
+        <ion-item>
+          <ion-label position="stacked">类型</ion-label>
+          <ion-select [(ngModel)]="vpnType">
+            <ion-select-option value="ovpn">OpenVPN (.ovpn)</ion-select-option>
+            <ion-select-option value="wg">WireGuard (.conf)</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-item>
+          <ion-label position="stacked">配置内容</ion-label>
+          <ion-textarea [(ngModel)]="vpnConfText" rows="8"
+            placeholder="client&#10;dev tun&#10;proto udp&#10;remote 1.2.3.4 1194&#10;..."></ion-textarea>
+        </ion-item>
+        <div class="row-btns">
+          <ion-button size="small" (click)="saveVpnConfig()">保存</ion-button>
+          <ion-button size="small" fill="outline" (click)="loadVpnStatus()">读取</ion-button>
+          <ion-button size="small" color="danger" fill="outline" (click)="clearVpnConfig()">清除</ion-button>
         </div>
+        <p class="hint">
+          设备已有 tun 设备，但需要安装 VPN 客户端二进制（/system/webctrl/openvpn）才能建立隧道。
+          当前已完成配置管理，二进制就绪后即可直接连接。
+        </p>
       </ion-card-content>
     </ion-card>
+
+    <ion-card>
+      <ion-card-content>
+        <ion-button expand="block" fill="outline" size="small" (click)="showVpnLog()">
+          <ion-icon name="document-text-outline" slot="start"></ion-icon>查看连接日志
+        </ion-button>
+        <ion-button expand="block" fill="outline" size="small" (click)="loadVpnStatus()">
+          <ion-icon name="refresh-outline" slot="start"></ion-icon>刷新状态
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
   </div>
 
-  <!-- ============ 上网管理（预留） ============ -->
+<!-- ============ 上网管理（预留） ============ -->
   <div *ngIf="segment === 'access'">
     <ion-card>
       <ion-card-header>

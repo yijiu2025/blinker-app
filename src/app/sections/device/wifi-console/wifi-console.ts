@@ -324,6 +324,107 @@ export class WifiConsolePage implements OnInit, OnDestroy {
     await a.present();
   }
 
+  /** ===== VPN ===== */
+  vpnType = 'ovpn';
+  vpnConfText = '';
+  vpnLogText = '';
+
+  /** 解析设备回传的 vpnStatus 文本 */
+  get vpnStatus(): any {
+    const v = this.data['vpnStatus'];
+    if (v == null) return null;
+    const txt = (typeof v === 'object') ? (v.tex || '') : String(v);
+    return {
+      raw: txt,
+      state: (txt.match(/VPN_STATE=(\w+)/) || [])[1] || 'off',
+      tunIp: (txt.match(/TUN_IP=([^\n\r]*)/) || [])[1] || 'none',
+      hasOvpn: /HAS_OPENVPN=yes/.test(txt),
+      hasWg: /HAS_WG=yes/.test(txt),
+      hasTun: /TUN_DEV=yes/.test(txt),
+      confLines: parseInt((txt.match(/CONF_LINES=(\d+)/) || [])[1] || '0', 10),
+      confType: (txt.match(/CONF_TYPE=(\w+)/) || [])[1] || 'none'
+    };
+  }
+
+  get vpnOn(): boolean {
+    const s = this.vpnStatus;
+    return !!s && s.state === 'on';
+  }
+
+  get vpnStatusText(): string {
+    const s = this.vpnStatus;
+    if (!s) return '读取中…';
+    if (s.state === 'on') return '已连接 · 隧道 ' + (s.tunIp !== 'none' ? s.tunIp : '');
+    if (!s.hasOvpn && !s.hasWg) return '未安装客户端（仅可管理配置）';
+    if (s.confLines === 0) return '未配置';
+    return '未连接';
+  }
+
+  loadVpnStatus() {
+    this.send({ cmd: 'vpn_status' });
+    this.send({ cmd: 'vpn_config' });
+    setTimeout(() => {
+      const c = this.data['vpnConfig'];
+      const txt = (c == null) ? '' : ((typeof c === 'object') ? (c.tex || '') : String(c));
+      this.vpnConfText = txt
+        .replace(/=+\s*VPN 配置\s*=+/, '')
+        .replace('VPN_CONFIG_DONE', '')
+        .trim();
+    }, 2500);
+  }
+
+  toggleVpn(ev: any) {
+    const on = ev.detail.checked;
+    this.send({ cmd: on ? 'vpn_on' : 'vpn_off' },
+      on ? '正在启动 VPN…' : '正在停止 VPN…');
+    setTimeout(() => this.loadVpnStatus(), 4000);
+  }
+
+  saveVpnConfig() {
+    const conf = (this.vpnConfText || '').trim();
+    if (!conf) {
+      this.toast.create({ message: '请粘贴配置内容', duration: 1800 }).then(t => t.present());
+      return;
+    }
+    let b64 = '';
+    try {
+      b64 = btoa(unescape(encodeURIComponent(conf)));
+    } catch (e) {
+      b64 = btoa(conf);
+    }
+    this.send({ cmd: 'vpn_set', type: this.vpnType, conf: b64 }, '正在保存配置…');
+    setTimeout(() => this.loadVpnStatus(), 2500);
+  }
+
+  async clearVpnConfig() {
+    const a = await this.alert.create({
+      header: '清除配置',
+      message: '确定清除 VPN 配置？',
+      buttons: [
+        { text: '取消', role: 'cancel' },
+        { text: '清除', handler: () => { this.send({ cmd: 'vpn_clear' }, '已清除'); setTimeout(() => this.loadVpnStatus(), 1500); } }
+      ]
+    });
+    await a.present();
+  }
+
+  showVpnLog() {
+    this.send({ cmd: 'vpn_log' }, '正在读取日志…');
+    setTimeout(() => {
+      const v = this.data['vpnLog'];
+      const txt = (v == null) ? '(无日志)' : ((typeof v === 'object') ? (v.tex || '') : String(v));
+      this.alert.create({
+        header: 'VPN 日志',
+        message: '<pre style="font-size:11px;white-space:pre-wrap;text-align:left">' + this.esc(txt) + '</pre>',
+        buttons: ['关闭']
+      }).then(a => a.present());
+    }, 2500);
+  }
+
+  esc(s: string): string {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   /** 手动刷新 */
   manualRefresh() {
     this.pull();
