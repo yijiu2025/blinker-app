@@ -66,3 +66,10 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Capacitor 同步产物（由 cap sync 重新生成）
+android/app/src/main/assets/public/
+android/app/build/
+android/build/
+android/.gradle/
+www/

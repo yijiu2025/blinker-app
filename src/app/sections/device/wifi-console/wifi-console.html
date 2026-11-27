@@ -1,0 +1,328 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/view/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>随身WiFi 控制台</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="manualRefresh()">
+        <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment [(ngModel)]="segment" mode="md">
+      <ion-segment-button value="overview">
+        <ion-label>概览</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="network">
+        <ion-label>网络</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="clients">
+        <ion-label>终端</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="vpn">
+        <ion-label>VPN</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="access">
+        <ion-label>上网管理</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="console-bg">
+
+  <!-- ============ 概览 ============ -->
+  <div *ngIf="segment === 'overview'">
+
+    <!-- 连接状态条 -->
+    <div class="status-bar" [class.online]="online">
+      <span class="dot"></span>
+      <span class="txt">{{ online ? '设备在线' : '设备离线' }}</span>
+      <span class="time">更新 {{ lastUpdate || '--' }}</span>
+    </div>
+
+    <!-- 数据卡片网格 -->
+    <div class="grid">
+      <!-- 电量 -->
+      <div class="card big">
+        <div class="card-label">
+          <ion-icon name="battery-full-outline"></ion-icon> 电量
+        </div>
+        <div class="card-value">
+          {{ num('batt') }}<span class="unit">%</span>
+        </div>
+        <ion-progress-bar [value]="battPct / 100" [color]="barColor(100 - battPct)"></ion-progress-bar>
+        <div class="card-sub">{{ num('battV') }}V · {{ num('curr') }}mA · {{ num('temp') }}℃</div>
+      </div>
+
+      <!-- 内存 -->
+      <div class="card big">
+        <div class="card-label">
+          <ion-icon name="hardware-chip-outline"></ion-icon> 内存
+        </div>
+        <div class="card-value">
+          {{ num('ramPct') }}<span class="unit">%</span>
+        </div>
+        <ion-progress-bar [value]="ramPct / 100" [color]="barColor(ramPct)"></ion-progress-bar>
+        <div class="card-sub">已用 {{ num('ram') }} / {{ num('ramTotal') }} MB</div>
+      </div>
+
+      <!-- 信号 -->
+      <div class="card">
+        <div class="card-label">
+          <ion-icon name="cellular-outline"></ion-icon> 信号
+        </div>
+        <div class="signal-bars">
+          <i *ngFor="let i of [1,2,3,4]" [class.active]="sigLevel >= i"></i>
+        </div>
+        <div class="card-sub">{{ txt('net') }}</div>
+      </div>
+
+      <!-- 在线设备 -->
+      <div class="card">
+        <div class="card-label">
+          <ion-icon name="people-outline"></ion-icon> 终端
+        </div>
+        <div class="card-value small">{{ num('clients') }}<span class="unit">台</span></div>
+        <div class="card-sub">已连接</div>
+      </div>
+
+      <!-- 热点 IP -->
+      <div class="card">
+        <div class="card-label">
+          <ion-icon name="wifi-outline"></ion-icon> 热点
+        </div>
+        <div class="card-value small">{{ hotspotOn ? 'ON' : 'OFF' }}</div>
+        <div class="card-sub">{{ txt('apIp') }}</div>
+      </div>
+
+      <!-- 外网 IP -->
+      <div class="card">
+        <div class="card-label">
+          <ion-icon name="globe-outline"></ion-icon> 外网
+        </div>
+        <div class="card-value small tiny">{{ txt('wifiIp', '未连接') }}</div>
+        <div class="card-sub">4G / 中继 IP</div>
+      </div>
+    </div>
+
+    <!-- 主开关 -->
+    <ion-card class="ctrl-card">
+      <ion-item lines="none">
+        <ion-icon name="wifi" slot="start" color="primary"></ion-icon>
+        <ion-label>
+          <h2>WiFi 热点</h2>
+          <p>{{ hotspotOn ? '正在广播，可连接' : '已关闭' }}</p>
+        </ion-label>
+        <ion-toggle slot="end" [checked]="hotspotOn" (ionChange)="toggleHotspot($event)"></ion-toggle>
+      </ion-item>
+
+      <ion-item lines="none">
+        <ion-icon name="cellular" slot="start" color="success"></ion-icon>
+        <ion-label>
+          <h2>移动数据</h2>
+          <p>{{ dataOn ? '已开启' : '已关闭' }}</p>
+        </ion-label>
+        <ion-toggle slot="end" [checked]="dataOn" (ionChange)="toggleData($event)"></ion-toggle>
+      </ion-item>
+    </ion-card>
+
+    <!-- 快捷操作 -->
+    <ion-card class="ctrl-card">
+      <ion-card-content>
+        <div class="quick-btns">
+          <ion-button fill="outline" size="small" (click)="send({cmd:'status'},'查询中…')">
+            <ion-icon name="information-circle-outline" slot="start"></ion-icon>查状态
+          </ion-button>
+          <ion-button fill="outline" size="small" (click)="send({cmd:'signal'},'查询信号…')">
+            <ion-icon name="cellular-outline" slot="start"></ion-icon>信号详情
+          </ion-button>
+          <ion-button fill="outline" size="small" (click)="send({cmd:'power'},'查询供电…')">
+            <ion-icon name="flash-outline" slot="start"></ion-icon>供电诊断
+          </ion-button>
+          <ion-button fill="outline" size="small" color="warning" (click)="relayOff()">
+            <ion-icon name="swap-horizontal-outline" slot="start"></ion-icon>恢复4G
+          </ion-button>
+          <ion-button fill="solid" size="small" color="danger" (click)="reboot()">
+            <ion-icon name="power-outline" slot="start"></ion-icon>重启设备
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+  </div>
+
+  <!-- ============ 网络 ============ -->
+  <div *ngIf="segment === 'network'">
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>WiFi 名称与密码</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item>
+          <ion-label position="stacked">热点名称 (SSID)</ion-label>
+          <ion-input [(ngModel)]="ssid" placeholder="输入新名称" clearInput="true"></ion-input>
+        </ion-item>
+        <ion-button expand="block" size="small" (click)="saveSsid()">保存名称</ion-button>
+
+        <ion-item class="mt">
+          <ion-label position="stacked">热点密码（≥8位）</ion-label>
+          <ion-input [(ngModel)]="pwd" type="text" placeholder="输入新密码" clearInput="true"></ion-input>
+        </ion-item>
+        <ion-button expand="block" size="small" (click)="savePwd()">保存密码</ion-button>
+        <p class="hint">修改后热点会自动重启，已连接设备需重新连接。</p>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>APN 设置</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item>
+          <ion-label position="stacked">当前 APN</ion-label>
+          <ion-input [(ngModel)]="apn" placeholder="如 ctnet / cmnet / 3gnet"></ion-input>
+        </ion-item>
+        <div class="row-btns">
+          <ion-button size="small" fill="outline" (click)="loadApn()">载入列表</ion-button>
+          <ion-button size="small" (click)="saveApn()">应用 APN</ion-button>
+        </div>
+        <ion-select *ngIf="apnOptions.length" [(ngModel)]="apn" interface="action-sheet"
+                    placeholder="从列表选择" class="mt">
+          <ion-select-option *ngFor="let o of apnOptions" [value]="o.apn">
+            {{ o.carrier }} · {{ o.apn }}
+          </ion-select-option>
+        </ion-select>
+        <p class="hint">常用：电信 ctnet / 移动 cmnet / 联通 3gnet</p>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>SIM 卡槽</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="row-btns">
+          <ion-button size="small" [fill]="slot === 0 ? 'solid' : 'outline'" (click)="switchSlot(0)">
+            卡槽 1
+          </ion-button>
+          <ion-button size="small" [fill]="slot === 1 ? 'solid' : 'outline'" (click)="switchSlot(1)">
+            卡槽 2
+          </ion-button>
+        </div>
+        <p class="hint">切换后需重启设备生效。</p>
+      </ion-card-content>
+    </ion-card>
+
+  </div>
+
+  <!-- ============ 终端 ============ -->
+  <div *ngIf="segment === 'clients'">
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>已连接终端</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-button size="small" expand="block" fill="outline" (click)="loadClients()">
+          刷新列表
+        </ion-button>
+
+        <ion-list *ngIf="clientList.length; else noClient">
+          <ion-item *ngFor="let c of clientList">
+            <ion-icon name="phone-portrait-outline" slot="start"></ion-icon>
+            <ion-label>
+              <h3>{{ c.name || '未知设备' }}</h3>
+              <p>{{ c.ip }} · {{ c.mac }}</p>
+            </ion-label>
+            <ion-button slot="end" size="small" fill="clear" (click)="limitIp = c.ip">
+              限速
+            </ion-button>
+          </ion-item>
+        </ion-list>
+        <ng-template #noClient>
+          <p class="hint">暂无终端信息，点上面按钮刷新。</p>
+        </ng-template>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>带宽限速</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item>
+          <ion-label position="stacked">目标 IP（填 all 表示全部）</ion-label>
+          <ion-input [(ngModel)]="limitIp" placeholder="192.168.100.101 或 all"></ion-input>
+        </ion-item>
+        <div class="two-col">
+          <ion-item>
+            <ion-label position="stacked">下行 kbps</ion-label>
+            <ion-input type="number" [(ngModel)]="limitDown"></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-label position="stacked">上行 kbps</ion-label>
+            <ion-input type="number" [(ngModel)]="limitUp"></ion-input>
+          </ion-item>
+        </div>
+        <div class="row-btns">
+          <ion-button size="small" (click)="applyLimit()">应用</ion-button>
+          <ion-button size="small" fill="outline" (click)="applyLimitAll()">全部限速</ion-button>
+          <ion-button size="small" color="danger" fill="outline" (click)="clearLimit()">清除</ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+  </div>
+
+  <!-- ============ VPN（预留） ============ -->
+  <div *ngIf="segment === 'vpn'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>VPN 通道</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="placeholder">
+          <ion-icon name="shield-checkmark-outline" size="large"></ion-icon>
+          <h3>VPN 管理（待接入）</h3>
+          <p>后续将支持：</p>
+          <ul>
+            <li>WireGuard / OpenVPN 配置导入</li>
+            <li>全网流量走 VPN，或按设备/按域名分流</li>
+            <li>VPN 连接状态与延迟监控</li>
+            <li>断线自动切回直连</li>
+          </ul>
+          <p class="hint">设备端已完成 iptables 策略路由方案设计，待接入 VPN 服务端配置。</p>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- ============ 上网管理（预留） ============ -->
+  <div *ngIf="segment === 'access'">
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>上网管理</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="placeholder">
+          <ion-icon name="stats-chart-outline" size="large"></ion-icon>
+          <h3>上网行为管理（待接入）</h3>
+          <p>后续将支持：</p>
+          <ul>
+            <li>每台终端的实时速率与累计流量</li>
+            <li>按终端/按时段的访问控制</li>
+            <li>网址黑名单、应用限速</li>
+            <li>流量统计报表</li>
+          </ul>
+          <p class="hint">设备端已具备 clients / flow / client_traffic 接口，待前端接入图表。</p>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+</ion-content>

@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild, ViewContainerRef, ChangeDetectorRef } from '@angular/core';
 import { DeviceService } from 'src/app/core/services/device.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ModalController } from '@ionic/angular';
 import { Observable, of } from 'rxjs';
 import { ViewService } from 'src/app/core/services/view.service';
@@ -79,6 +79,7 @@ export class DevicePage implements OnInit {
 
   constructor(
     private activatedRoute: ActivatedRoute,
+    private router: Router,
     public deviceService: DeviceService,
     private dataService: DataService,
     private viewService: ViewService,
@@ -88,6 +89,12 @@ export class DevicePage implements OnInit {
     private layouter2Service: Layouter2Service,
     private cd: ChangeDetectorRef,
   ) { }
+
+  /** 打开随身WiFi 专用控制台 */
+  openWifiConsole() {
+    if (!this.device) return;
+    this.router.navigate(['/device-manager', this.device.deviceName, 'wifi']);
+  }
 
   ngOnInit() {
     this.activatedRoute.params.subscribe(params => {

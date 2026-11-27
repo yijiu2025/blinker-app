@@ -32,6 +32,10 @@
       </div>
     </ion-title>
     <ion-buttons slot="end" [ngStyle]="{'color':headerCss?headerCss.color:''}">
+      <!-- 随身WiFi 专用控制台 -->
+      <ion-button (click)="openWifiConsole()">
+        <ion-icon name="wifi-outline"></ion-icon>
+      </ion-button>
       <!-- 连接 -->
       <ion-button (click)="connectDevice()" *ngIf="mode==0 && device.data.state=='disconnected'">
         <i class="fa-light fa-link-horizontal"></i>

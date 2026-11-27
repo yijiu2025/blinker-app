@@ -68,6 +68,14 @@ const routes: Routes = [
             m.DeviceSharePage
           ),
       },
+      {
+        // 随身WiFi 专用控制台
+        path: ":id/wifi",
+        loadComponent: () =>
+          import("./wifi-console/wifi-console").then((m) =>
+            m.WifiConsolePage
+          ),
+      },
     ],
   },
 ];
