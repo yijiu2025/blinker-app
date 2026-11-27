@@ -38,7 +38,8 @@
               "node_modules/hammerjs/hammer.min.js",
               "node_modules/marked/marked.min.js",
               "node_modules/mqtt/dist/mqtt.min.js"
-            ]
+            ],
+            "deleteOutputPath": false
           },
           "configurations": {
             "production": {
@@ -60,7 +61,8 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "deleteOutputPath": false
             },
             "development": {
               "buildOptimizer": false,
@@ -68,10 +70,12 @@
               "vendorChunk": true,
               "extractLicenses": false,
               "sourceMap": true,
-              "namedChunks": true
+              "namedChunks": true,
+              "deleteOutputPath": false
             },
             "ci": {
-              "progress": false
+              "progress": false,
+              "deleteOutputPath": false
             }
           },
           "defaultConfiguration": "production"
@@ -121,8 +125,7 @@
               "src/theme/variables.scss",
               "src/global.scss"
             ],
-            "scripts": [
-            ]
+            "scripts": []
           },
           "configurations": {
             "ci": {

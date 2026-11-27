@@ -90,11 +90,28 @@ export class DevicePage implements OnInit {
     private cd: ChangeDetectorRef,
   ) { }
 
-  /** 打开随身WiFi 专用控制台（用 deviceName 或路由 id 兜底） */
+  /**
+   * 打开随身WiFi 专用控制台
+   * 注意：device.dict 的 key 是 deviceId = deviceName 前 12 位（见 deviceName2id），
+   * 传完整 deviceName 会取不到设备 → 显示"设备不存在"
+   */
   openWifiConsole() {
-    const id = (this.device && this.device.deviceName) ? this.device.deviceName : this.id;
+    const id = this.id
+      || (this.device && this.device.deviceName ? this.device.deviceName.substr(0, 12) : null);
     if (!id) return;
     this.router.navigate(['/device-manager', id, 'wifi']);
+  }
+
+  /** 判断该设备是否没有界面配置（layouter 为空） */
+  isEmptyLayout(): boolean {
+    try {
+      const cfg = this.device && this.device.config ? this.device.config.layouter : null;
+      if (!cfg) return true;
+      const d = JSON.parse(cfg);
+      return !d || !d.dashboard || d.dashboard.length === 0;
+    } catch (e) {
+      return true;
+    }
   }
 
   /** 重新尝试加载设备（兜底页用） */
@@ -123,6 +140,10 @@ export class DevicePage implements OnInit {
         setTimeout(() => {
           this.loadDevice();
           this.initConnect();
+          // 没有界面配置的设备，自动进入随身WiFi 控制台（避免空白页）
+          if (this.isEmptyLayout()) {
+            this.openWifiConsole();
+          }
         }, 20);
         this.viewService.setLightStatusBar();
 
